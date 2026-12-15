@@ -135,10 +135,10 @@
       });
       const [teacherPin, setTeacherPin] = useState(() => localStorage.getItem(STORAGE_KEY_TEACHER_PIN) || '');
 
-      const [screen, setScreen] = useState('entry'); // entry | create | loginKey | home | mood | story | box | safety | teacherAuth | teacher
+      const [screen, setScreen] = useState('entry');
       const [selectedProfileId, setSelectedProfileId] = useState(null);
 
-      // 회원가입(새 친구 만들기) 상태
+      // 새 친구 만들기 상태
       const [newCharId, setNewCharId] = useState('bear');
       const [newName, setNewName] = useState('');
       const [newKey, setNewKey] = useState([]);
@@ -148,24 +148,24 @@
       const [keyError, setKeyError] = useState('');
 
       // 기분 체크인 상태
-      const [moodStep, setMoodStep] = useState('pick'); // pick | reply
+      const [moodStep, setMoodStep] = useState('pick');
       const [chosenMood, setChosenMood] = useState(null);
 
       // 감정 이야기 상태
       const [storyIdx, setStoryIdx] = useState(0);
-      const [storyStep, setStoryStep] = useState(0); // 0:상황&감정, 1:이유&내경험, 2:위로말&완료
+      const [storyStep, setStoryStep] = useState(0);
       const [storyEmotion, setStoryEmotion] = useState('');
       const [storyReason, setStoryReason] = useState('');
       const [storyRelate, setStoryRelate] = useState(false);
       const [storyComfort, setStoryComfort] = useState('');
 
       // 마음 상자 상태
-      const [boxTab, setBoxTab] = useState('write'); // write | archive
-      const [boxType, setBoxType] = useState('text'); // text | draw | voice
+      const [boxTab, setBoxTab] = useState('write');
+      const [boxType, setBoxType] = useState('text');
       const [boxText, setBoxText] = useState('');
       const [boxDrawingUrl, setBoxDrawingUrl] = useState('');
       const [boxAudioUrl, setBoxAudioUrl] = useState('');
-      const [boxStep, setBoxStep] = useState('edit'); // edit | share | done
+      const [boxStep, setBoxStep] = useState('edit');
       const [dangerAlert, setDangerAlert] = useState(false);
 
       // 캔버스 그리기용 Ref
@@ -181,7 +181,7 @@
       // 선생님 인증/설정 상태
       const [pinInput, setPinInput] = useState('');
       const [pinConfirm, setPinConfirm] = useState('');
-      const [pinStep, setPinStep] = useState('enter'); // enter | setup1 | setup2
+      const [pinStep, setPinStep] = useState('enter');
       const [pinError, setPinError] = useState('');
       const [isChangingPin, setIsChangingPin] = useState(false);
 
@@ -190,7 +190,6 @@
         ? CHARACTERS.find((c) => c.id === currentProfile.charId) || CHARACTERS[0]
         : CHARACTERS[0];
 
-      // 프로필 자동 저장
       useEffect(() => {
         try {
           localStorage.setItem(STORAGE_KEY_PROFILES, JSON.stringify(profiles));
@@ -238,6 +237,12 @@
       const updateCurrentProfile = (updater) => {
         setProfiles((prev) =>
           prev.map((p) => (p.id === selectedProfileId ? updater(p) : p))
+        );
+      };
+
+      const updateProfileById = (profileId, updater) => {
+        setProfiles((prev) =>
+          prev.map((p) => (p.id === profileId ? updater(p) : p))
         );
       };
 
@@ -370,7 +375,7 @@
         }
       };
 
-      // 마음 상자 뚜껑 닫기 (공개 범위 선택 전 그림 데이터 확정)
+      // 마음 상자 뚜껑 닫기
       const handleCloseLid = () => {
         if (boxType === 'draw' && canvasRef.current) {
           setBoxDrawingUrl(canvasRef.current.toDataURL('image/png'));
@@ -395,7 +400,7 @@
           text: boxText.trim(),
           drawingDataUrl: boxType === 'draw' ? boxDrawingUrl : '',
           audioDataUrl: boxType === 'voice' ? boxAudioUrl : '',
-          visibility, // 'private' | 'teacher'
+          visibility,
           dangerFlag: dangerAlert,
         };
         updateCurrentProfile((p) => ({
@@ -473,6 +478,30 @@
             }
           }
         }
+      };
+
+      // 선생님 전용: 기분 날씨 개별/전체 삭제 & 쪽지 삭제
+      const handleDeleteMoodLog = (profileId, moodLogId) => {
+        updateProfileById(profileId, (p) => ({
+          ...p,
+          moodLogs: p.moodLogs.filter((m) => m.id !== moodLogId),
+        }));
+      };
+
+      const handleClearAllMoodLogs = (profileId, childName) => {
+        if (!window.confirm(`${childName}의 기분 날씨 기록을 모두 지울까요?`)) return;
+        updateProfileById(profileId, (p) => ({
+          ...p,
+          moodLogs: [],
+        }));
+      };
+
+      const handleDeleteSharedEntry = (profileId, entryId) => {
+        if (!window.confirm('이 마음 상자 쪽지를 삭제할까요?')) return;
+        updateProfileById(profileId, (p) => ({
+          ...p,
+          boxEntries: p.boxEntries.filter((e) => e.id !== entryId),
+        }));
       };
 
       return (
@@ -956,7 +985,6 @@
             {/* 7. 비밀 마음 상자 (마음 담기 + 내 마음 보관함) */}
             {screen === 'box' && currentProfile && (
               <div className="bg-white rounded-3xl p-5 shadow-sm border border-rose-100 flex flex-col gap-4">
-                {/* 상단 탭: 마음 담기 vs 내 마음 보관함 */}
                 <div className="grid grid-cols-2 gap-2 bg-rose-50 p-1.5 rounded-2xl">
                   <button
                     onClick={() => {
@@ -979,7 +1007,6 @@
                   </button>
                 </div>
 
-                {/* 탭 A: 마음 담기 */}
                 {boxTab === 'write' && (
                   <>
                     {boxStep === 'edit' && (
@@ -1152,7 +1179,7 @@
                   </>
                 )}
 
-                {/* 탭 B: 내 마음 보관함 (나만 보기 포함 열람 가능) */}
+                {/* 탭 B: 내 마음 보관함 */}
                 {boxTab === 'archive' && (
                   <div className="flex flex-col gap-3 max-h-[60vh] overflow-y-auto pr-1">
                     {currentProfile.boxEntries.length === 0 ? (
@@ -1316,13 +1343,13 @@
               </div>
             )}
 
-            {/* 10. 선생님 화면 (동의된 기록 및 기분 날씨만 열람) */}
+            {/* 10. 선생님 화면 (동의된 기록 및 기분 날씨 열람 및 삭제 관리) */}
             {screen === 'teacher' && (
               <div className="bg-white rounded-3xl p-5 shadow-sm border border-stone-200 flex flex-col gap-4 max-h-[82vh] overflow-y-auto">
                 <div className="flex items-center justify-between border-b border-stone-100 pb-3">
                   <div>
                     <h2 className="font-jua text-2xl text-stone-800">선생님 마음 살핌 창</h2>
-                    <p className="text-xs text-stone-500">아이가 ‘선생님께 보여주기’를 선택한 기록만 표시됩니다.</p>
+                    <p className="text-xs text-stone-500">아이가 ‘선생님께 보여주기’를 선택한 기록만 표시되며 정리할 수 있습니다.</p>
                   </div>
                   <button
                     onClick={() => {
@@ -1332,7 +1359,7 @@
                       setPinStep('setup1');
                       setScreen('teacherAuth');
                     }}
-                    className="text-xs bg-stone-100 text-stone-600 px-3 py-1.5 rounded-xl font-semibold"
+                    className="text-xs bg-stone-100 text-stone-600 px-3 py-1.5 rounded-xl font-semibold shrink-0"
                   >
                     암호 변경
                   </button>
@@ -1344,7 +1371,7 @@
                   profiles.map((p) => {
                     const ch = CHARACTERS.find((c) => c.id === p.charId) || CHARACTERS[0];
                     const sharedEntries = p.boxEntries.filter((e) => e.visibility === 'teacher');
-                    const dangerCount = p.boxEntries.filter((e) => e.dangerFlag).length;
+                    const dangerCount = sharedEntries.filter((e) => e.dangerFlag).length;
 
                     return (
                       <div key={p.id} className="p-4 rounded-2xl bg-stone-50 border border-stone-200 flex flex-col gap-3">
@@ -1360,26 +1387,45 @@
                           )}
                         </div>
 
-                        {/* 최근 기분 날씨 추이 */}
+                        {/* 최근 기분 날씨 추이 + 개별/전체 삭제 */}
                         <div>
-                          <div className="text-xs font-bold text-stone-500 mb-1">최근 기분 날씨</div>
+                          <div className="flex items-center justify-between mb-1.5">
+                            <span className="text-xs font-bold text-stone-500">
+                              최근 기분 날씨 ({p.moodLogs.length}건)
+                            </span>
+                            {p.moodLogs.length > 0 && (
+                              <button
+                                onClick={() => handleClearAllMoodLogs(p.id, p.name)}
+                                className="text-[11px] text-rose-600 hover:underline font-semibold"
+                              >
+                                기분 모두 지우기
+                              </button>
+                            )}
+                          </div>
                           {p.moodLogs.length === 0 ? (
-                            <p className="text-xs text-stone-400">아직 기분 기록이 없습니다.</p>
+                            <p className="text-xs text-stone-400">기분 기록이 없습니다.</p>
                           ) : (
                             <div className="flex flex-wrap gap-1.5">
-                              {p.moodLogs.slice(0, 7).map((m) => (
+                              {p.moodLogs.map((m) => (
                                 <span
                                   key={m.id}
-                                  className="text-xs bg-white border border-stone-200 px-2.5 py-1 rounded-full"
+                                  className="inline-flex items-center gap-1 text-xs bg-white border border-stone-200 pl-2.5 pr-1.5 py-1 rounded-full"
                                 >
-                                  {m.date} {m.emoji}
+                                  <span>{m.date} {m.emoji}</span>
+                                  <button
+                                    onClick={() => handleDeleteMoodLog(p.id, m.id)}
+                                    title="이 기분 기록 지우기"
+                                    className="w-4 h-4 rounded-full bg-stone-100 hover:bg-rose-100 text-stone-400 hover:text-rose-600 flex items-center justify-center text-[10px] font-bold"
+                                  >
+                                    ×
+                                  </button>
                                 </span>
                               ))}
                             </div>
                           )}
                         </div>
 
-                        {/* 아이가 공유한 마음 상자 */}
+                        {/* 아이가 공유한 마음 상자 + 개별 삭제 */}
                         <div>
                           <div className="text-xs font-bold text-stone-500 mb-1.5">
                             보여주기로 전달된 마음 상자 ({sharedEntries.length}건)
@@ -1393,11 +1439,19 @@
                                   key={entry.id}
                                   className="bg-white p-3 rounded-xl border border-stone-200 flex flex-col gap-2"
                                 >
-                                  <div className="flex justify-between text-xs text-stone-400">
-                                    <span>{entry.date}</span>
-                                    {entry.dangerFlag && (
-                                      <span className="text-rose-600 font-bold">위기 키워드 감지</span>
-                                    )}
+                                  <div className="flex items-center justify-between text-xs">
+                                    <div className="flex items-center gap-2 text-stone-400">
+                                      <span>{entry.date}</span>
+                                      {entry.dangerFlag && (
+                                        <span className="text-rose-600 font-bold">위기 키워드 감지</span>
+                                      )}
+                                    </div>
+                                    <button
+                                      onClick={() => handleDeleteSharedEntry(p.id, entry.id)}
+                                      className="text-[11px] bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold px-2.5 py-1 rounded-lg"
+                                    >
+                                      삭제
+                                    </button>
                                   </div>
                                   {entry.text && <p className="text-sm text-stone-800 whitespace-pre-wrap">{entry.text}</p>}
                                   {entry.drawingDataUrl && (
