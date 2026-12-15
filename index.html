@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#FF9E44" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="마음 친구" />
+  <title>마음 친구</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23FF9E44'/><text x='50' y='68' font-size='56' text-anchor='middle'>🧸</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; user-select: none; }
+    input, textarea { user-select: text; }
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #FFF9F0;
+      color: #3D352E;
+      margin: 0;
+      padding: 0;
+      overscroll-behavior-y: none;
+    }
+    .font-jua { font-family: 'Jua', sans-serif; }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float { animation: floatSlow 3s ease-in-out infinite; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    const CHARACTERS = [
+      { id: 'bear', name: '포근 곰돌이', emoji: '🧸', color: '#FDE68A' },
+      { id: 'rabbit', name: '깡총 토끼', emoji: '🐰', color: '#FBCFE8' },
+      { id: 'cat', name: '야옹 고양이', emoji: '🐱', color: '#FED7AA' },
+      { id: 'puppy', name: '멍멍 강아지', emoji: '🐶', color: '#DDD6FE' },
+      { id: 'fairy', name: '반짝 요정', emoji: '🧚', color: '#BAE6FD' },
+      { id: 'dino', name: '아기 공룡', emoji: '🦕', color: '#BBF7D0' },
+    ];
+
+    const KEY_ICONS = [
+      { id: 'apple', emoji: '🍎', label: '사과' },
+      { id: 'star', emoji: '⭐', label: '별' },
+      { id: 'flower', emoji: '🌸', label: '꽃' },
+      { id: 'cloud', emoji: '☁️', label: '구름' },
+      { id: 'heart', emoji: '❤️', label: '하트' },
+      { id: 'rainbow', emoji: '🌈', label: '무지개' },
+      { id: 'dolphin', emoji: '🐬', label: '돌고래' },
+      { id: 'cake', emoji: '🍰', label: '케이크' },
+      { id: 'sun', emoji: '☀️', label: '해' },
+    ];
+
+    const MOODS = [
+      { id: 'sunny', label: '맑음 · 신나요', emoji: '☀️', reply: '와, 오늘 마음이 반짝반짝 맑았구나! 얘기해줘서 고마워.' },
+      { id: 'breeze', label: '산들바람 · 편안해요', emoji: '🍃', reply: '마음이 편안하고 잔잔했구나. 나도 네 옆에 있으니 참 좋다.' },
+      { id: 'cloud', label: '구름 · 심심하거나 멍해요', emoji: '☁️', reply: '그럴 수 있지. 아무 생각 없이 쉬고 싶은 날도 괜찮아.' },
+      { id: 'rain', label: '비 · 속상하거나 슬퍼요', emoji: '🌧️', reply: '그랬구나… 속상했겠네. 내가 우산 씌워주고 옆에 꼭 앉아 있을게.' },
+      { id: 'thunder', label: '번개 · 화가 나요', emoji: '⚡', reply: '화가 많이 났구나. 화가 나는 마음도 나쁜 게 아니야. 숨 한 번 크게 쉬어볼까?' },
+      { id: 'fog', label: '안개 · 걱정되거나 무서워요', emoji: '🌫️', reply: '마음이 조마조마했구나. 혼자 무서워하지 마, 내가 네 손 꼭 잡아줄게.' },
+    ];
+
+    const STORY_CARDS = [
+      {
+        id: 'card1',
+        situation: '친구가 같이 놀자는 말에 대답하지 않고 지나갔어요.',
+        emoji: '🚶‍♂️',
+        emotions: ['서운해요', '당황스러워요', '화가 나요', '걱정돼요'],
+        reasons: ['내 목소리를 못 들었을 수도 있어요', '친구가 다른 급한 일이 있었나 봐요', '나랑 놀기 싫은 건지 속상했어요'],
+        comforts: ['괜찮아, 다음엔 더 크게 불러보자!', '내 마음은 소중해. 속상할 수 있어.', '먼저 용기 내서 말 건 내가 멋져!']
+      },
+      {
+        id: 'card2',
+        situation: '열심히 그린 그림을 실수로 찢어 버렸어요.',
+        emoji: '📄',
+        emotions: ['속상해요', '짜증 나요', '울고 싶어요', '아쉬워요'],
+        reasons: ['오래 공들여서 그렸기 때문이에요', '다시 그리기 힘들 것 같아서예요', '실수한 나한테 속상해서예요'],
+        comforts: ['테이프로 붙이면 더 멋진 작품이 될 거야!', '실수해도 괜찮아, 누구나 그럴 수 있어.', '열심히 그린 마음은 사라지지 않아!']
+      },
+      {
+        id: 'card3',
+        situation: '밤에 불을 껐는데 창밖 그림자가 크게 보여요.',
+        emoji: '🌙',
+        emotions: ['무서워요', '심장이 두근거려요', '외로워요', '불안해요'],
+        reasons: ['어두워서 잘 보이지 않아서예요', '혼자 있는 느낌이 들어서예요', '이상한 괴물처럼 보여서예요'],
+        comforts: ['저건 그냥 나무 그림자야, 안전해!', '무서울 땐 이불을 꼭 안고 있어도 돼.', '내가 밤새 네 곁을 지켜줄게!']
+      },
+      {
+        id: 'card4',
+        situation: '내가 먼저 양보했는데 아무도 칭찬해주지 않았어요.',
+        emoji: '🧸',
+        emotions: ['섭섭해요', '억울해요', '그냥 괜찮아요', '조금 슬퍼요'],
+        reasons: ['나도 갖고 싶었는데 참았기 때문이에요', '고맙다는 말을 듣고 싶었어요', '아무도 몰라주는 것 같았어요'],
+        comforts: ['나는 네가 얼마나 멋진 양보를 했는지 다 알아!', '정말 대단해, 네 마음이 반짝반짝해!', '스스로 칭찬 토닥토닥 해주자!']
+      }
+    ];
+
+    const SENTENCE_HELPERS = [
+      '오늘 제일 기분 좋았던 건…',
+      '사실 조금 속상했던 건…',
+      '마음 친구한테만 비밀로 말하고 싶은 건…',
+      '내가 요즘 바라는 건…',
+    ];
+
+    const DANGER_KEYWORDS = ['죽고', '죽을', '자해', '때려', '때렸', '맞았', '굶', '학대', '사라지고'];
+
+    const STORAGE_KEY_PROFILES = 'mind_friend_profiles_v2';
+    const STORAGE_KEY_TEACHER_PIN = 'mind_friend_teacher_pin_v2';
+
+    function DrawingPreview({ dataUrl, className = 'w-full h-44 object-contain bg-white rounded-2xl border-2 border-amber-100' }) {
+      if (!dataUrl) return null;
+      return <img src={dataUrl} alt="내가 그린 그림" className={className} />;
+    }
+
+    function App() {
+      const [profiles, setProfiles] = useState(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY_PROFILES);
+          return saved ? JSON.parse(saved) : [];
+        } catch {
+          return [];
+        }
+      });
+      const [teacherPin, setTeacherPin] = useState(() => localStorage.getItem(STORAGE_KEY_TEACHER_PIN) || '');
+
+      const [screen, setScreen] = useState('entry'); // entry | create | loginKey | home | mood | story | box | safety | teacherAuth | teacher
+      const [selectedProfileId, setSelectedProfileId] = useState(null);
+
+      // 회원가입(새 친구 만들기) 상태
+      const [newCharId, setNewCharId] = useState('bear');
+      const [newName, setNewName] = useState('');
+      const [newKey, setNewKey] = useState([]);
+
+      // 그림 열쇠 로그인 상태
+      const [inputKey, setInputKey] = useState([]);
+      const [keyError, setKeyError] = useState('');
+
+      // 기분 체크인 상태
+      const [moodStep, setMoodStep] = useState('pick'); // pick | reply
+      const [chosenMood, setChosenMood] = useState(null);
+
+      // 감정 이야기 상태
+      const [storyIdx, setStoryIdx] = useState(0);
+      const [storyStep, setStoryStep] = useState(0); // 0:상황&감정, 1:이유&내경험, 2:위로말&완료
+      const [storyEmotion, setStoryEmotion] = useState('');
+      const [storyReason, setStoryReason] = useState('');
+      const [storyRelate, setStoryRelate] = useState(false);
+      const [storyComfort, setStoryComfort] = useState('');
+
+      // 마음 상자 상태
+      const [boxTab, setBoxTab] = useState('write'); // write | archive
+      const [boxType, setBoxType] = useState('text'); // text | draw | voice
+      const [boxText, setBoxText] = useState('');
+      const [boxDrawingUrl, setBoxDrawingUrl] = useState('');
+      const [boxAudioUrl, setBoxAudioUrl] = useState('');
+      const [boxStep, setBoxStep] = useState('edit'); // edit | share | done
+      const [dangerAlert, setDangerAlert] = useState(false);
+
+      // 캔버스 그리기용 Ref
+      const canvasRef = useRef(null);
+      const isDrawingRef = useRef(false);
+      const [brushColor, setBrushColor] = useState('#3D352E');
+
+      // 음성 녹음용 Ref
+      const mediaRecorderRef = useRef(null);
+      const audioChunksRef = useRef([]);
+      const [isRecording, setIsRecording] = useState(false);
+
+      // 선생님 인증/설정 상태
+      const [pinInput, setPinInput] = useState('');
+      const [pinConfirm, setPinConfirm] = useState('');
+      const [pinStep, setPinStep] = useState('enter'); // enter | setup1 | setup2
+      const [pinError, setPinError] = useState('');
+      const [isChangingPin, setIsChangingPin] = useState(false);
+
+      const currentProfile = profiles.find((p) => p.id === selectedProfileId) || null;
+      const currentChar = currentProfile
+        ? CHARACTERS.find((c) => c.id === currentProfile.charId) || CHARACTERS[0]
+        : CHARACTERS[0];
+
+      // 프로필 자동 저장
+      useEffect(() => {
+        try {
+          localStorage.setItem(STORAGE_KEY_PROFILES, JSON.stringify(profiles));
+        } catch (e) {
+          console.error(e);
+        }
+      }, [profiles]);
+
+      // 공용 기기 3분 비활동 자동 로그아웃
+      useEffect(() => {
+        if (!currentProfile) return;
+        let timer = setTimeout(() => {
+          setSelectedProfileId(null);
+          setScreen('entry');
+        }, 180000);
+        const resetTimer = () => {
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            setSelectedProfileId(null);
+            setScreen('entry');
+          }, 180000);
+        };
+        window.addEventListener('pointerdown', resetTimer);
+        window.addEventListener('keydown', resetTimer);
+        return () => {
+          clearTimeout(timer);
+          window.removeEventListener('pointerdown', resetTimer);
+          window.removeEventListener('keydown', resetTimer);
+        };
+      }, [currentProfile, screen]);
+
+      // 캔버스 초기화
+      useEffect(() => {
+        if (screen === 'box' && boxTab === 'write' && boxType === 'draw' && boxStep === 'edit' && canvasRef.current) {
+          const canvas = canvasRef.current;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.lineWidth = 5;
+        }
+      }, [screen, boxTab, boxType, boxStep]);
+
+      const updateCurrentProfile = (updater) => {
+        setProfiles((prev) =>
+          prev.map((p) => (p.id === selectedProfileId ? updater(p) : p))
+        );
+      };
+
+      // 새 친구 만들기 완료
+      const handleCreateProfile = () => {
+        if (!newName.trim() || newKey.length !== 3) return;
+        const created = {
+          id: 'kid_' + Date.now(),
+          name: newName.trim(),
+          charId: newCharId,
+          key: newKey,
+          moodLogs: [],
+          vocabCards: [],
+          boxEntries: [],
+        };
+        setProfiles((prev) => [...prev, created]);
+        setSelectedProfileId(created.id);
+        setNewName('');
+        setNewKey([]);
+        setScreen('home');
+      };
+
+      // 그림 열쇠 터치 입력
+      const handleKeyIconTap = (iconId) => {
+        if (inputKey.length >= 3) return;
+        const next = [...inputKey, iconId];
+        setInputKey(next);
+        setKeyError('');
+        if (next.length === 3 && currentProfile) {
+          const matched = next.every((val, idx) => val === currentProfile.key[idx]);
+          if (matched) {
+            setTimeout(() => {
+              setInputKey([]);
+              setScreen('home');
+            }, 250);
+          } else {
+            setTimeout(() => {
+              setKeyError('그림 열쇠가 조금 달라요. 다시 눌러볼까?');
+              setInputKey([]);
+            }, 350);
+          }
+        }
+      };
+
+      // 기분 저장
+      const handleSelectMood = (mood) => {
+        setChosenMood(mood);
+        setMoodStep('reply');
+        const today = new Date().toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' });
+        updateCurrentProfile((p) => ({
+          ...p,
+          moodLogs: [
+            { id: Date.now(), date: today, moodId: mood.id, emoji: mood.emoji, label: mood.label },
+            ...p.moodLogs,
+          ],
+        }));
+      };
+
+      // 캔버스 드로잉 핸들러
+      const getPos = (e) => {
+        const canvas = canvasRef.current;
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: ((clientX - rect.left) / rect.width) * canvas.width,
+          y: ((clientY - rect.top) / rect.height) * canvas.height,
+        };
+      };
+
+      const startDraw = (e) => {
+        if (!canvasRef.current) return;
+        isDrawingRef.current = true;
+        const ctx = canvasRef.current.getContext('2d');
+        const { x, y } = getPos(e);
+        ctx.strokeStyle = brushColor;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+      };
+
+      const moveDraw = (e) => {
+        if (!isDrawingRef.current || !canvasRef.current) return;
+        const ctx = canvasRef.current.getContext('2d');
+        const { x, y } = getPos(e);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      };
+
+      const endDraw = () => {
+        if (!isDrawingRef.current || !canvasRef.current) return;
+        isDrawingRef.current = false;
+        setBoxDrawingUrl(canvasRef.current.toDataURL('image/png'));
+      };
+
+      const clearCanvas = () => {
+        if (!canvasRef.current) return;
+        const canvas = canvasRef.current;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        setBoxDrawingUrl('');
+      };
+
+      // 녹음 시작/정지
+      const toggleRecording = async () => {
+        if (isRecording) {
+          mediaRecorderRef.current?.stop();
+          setIsRecording(false);
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const mr = new MediaRecorder(stream);
+          audioChunksRef.current = [];
+          mr.ondataavailable = (e) => {
+            if (e.data.size > 0) audioChunksRef.current.push(e.data);
+          };
+          mr.onstop = () => {
+            const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+            const reader = new FileReader();
+            reader.onloadend = () => setBoxAudioUrl(reader.result);
+            reader.readAsDataURL(blob);
+            stream.getTracks().forEach((t) => t.stop());
+          };
+          mr.start();
+          mediaRecorderRef.current = mr;
+          setIsRecording(true);
+        } catch {
+          alert('마이크를 사용할 수 없어요. 기기 설정을 확인해주세요.');
+        }
+      };
+
+      // 마음 상자 뚜껑 닫기 (공개 범위 선택 전 그림 데이터 확정)
+      const handleCloseLid = () => {
+        if (boxType === 'draw' && canvasRef.current) {
+          setBoxDrawingUrl(canvasRef.current.toDataURL('image/png'));
+        }
+        const hasDanger = DANGER_KEYWORDS.some((kw) => boxText.includes(kw));
+        setDangerAlert(hasDanger);
+        setBoxStep('share');
+      };
+
+      // 마음 상자 최종 저장
+      const handleSaveBoxEntry = (visibility) => {
+        if (visibility === 'delete') {
+          resetBoxForm();
+          setScreen('home');
+          return;
+        }
+        const today = new Date().toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' });
+        const newEntry = {
+          id: 'entry_' + Date.now(),
+          date: today,
+          type: boxType,
+          text: boxText.trim(),
+          drawingDataUrl: boxType === 'draw' ? boxDrawingUrl : '',
+          audioDataUrl: boxType === 'voice' ? boxAudioUrl : '',
+          visibility, // 'private' | 'teacher'
+          dangerFlag: dangerAlert,
+        };
+        updateCurrentProfile((p) => ({
+          ...p,
+          boxEntries: [newEntry, ...p.boxEntries],
+        }));
+        setBoxStep('done');
+      };
+
+      const resetBoxForm = () => {
+        setBoxText('');
+        setBoxDrawingUrl('');
+        setBoxAudioUrl('');
+        setBoxStep('edit');
+        setDangerAlert(false);
+      };
+
+      // 선생님 버튼 클릭
+      const openTeacherScreen = () => {
+        setPinInput('');
+        setPinConfirm('');
+        setPinError('');
+        setIsChangingPin(false);
+        setPinStep(teacherPin ? 'enter' : 'setup1');
+        setScreen('teacherAuth');
+      };
+
+      const handlePinDigit = (digit) => {
+        setPinError('');
+        if (pinStep === 'enter') {
+          if (pinInput.length >= 4) return;
+          const next = pinInput + digit;
+          setPinInput(next);
+          if (next.length === 4) {
+            if (next === teacherPin) {
+              setTimeout(() => {
+                setPinInput('');
+                setScreen('teacher');
+              }, 200);
+            } else {
+              setTimeout(() => {
+                setPinError('암호가 맞지 않아요.');
+                setPinInput('');
+              }, 250);
+            }
+          }
+        } else if (pinStep === 'setup1') {
+          if (pinInput.length >= 4) return;
+          const next = pinInput + digit;
+          setPinInput(next);
+          if (next.length === 4) {
+            setTimeout(() => setPinStep('setup2'), 200);
+          }
+        } else if (pinStep === 'setup2') {
+          if (pinConfirm.length >= 4) return;
+          const next = pinConfirm + digit;
+          setPinConfirm(next);
+          if (next.length === 4) {
+            if (next === pinInput) {
+              localStorage.setItem(STORAGE_KEY_TEACHER_PIN, next);
+              setTeacherPin(next);
+              setTimeout(() => {
+                setPinInput('');
+                setPinConfirm('');
+                setIsChangingPin(false);
+                setScreen('teacher');
+              }, 200);
+            } else {
+              setTimeout(() => {
+                setPinError('처음 누른 숫자 4개와 달라요. 다시 설정해 주세요.');
+                setPinInput('');
+                setPinConfirm('');
+                setPinStep('setup1');
+              }, 300);
+            }
+          }
+        }
+      };
+
+      return (
+        <div className="min-h-screen flex flex-col items-center justify-between px-4 py-5 max-w-xl mx-auto">
+          {/* 상단 조용한 바 */}
+          <header className="w-full flex items-center justify-between mb-3">
+            <button
+              onClick={() => {
+                if (currentProfile) setScreen('home');
+                else setScreen('entry');
+              }}
+              className="flex items-center gap-2 text-amber-800 font-jua text-xl px-3 py-1.5 rounded-full bg-amber-100/80 active:scale-95 transition"
+            >
+              <span>🧸</span>
+              <span>마음 친구</span>
+            </button>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setScreen('safety')}
+                className="text-xs font-semibold text-stone-500 bg-stone-200/70 px-3 py-1.5 rounded-full active:scale-95"
+              >
+                비밀 약속
+              </button>
+              <button
+                onClick={openTeacherScreen}
+                className="text-xs font-semibold text-stone-500 bg-stone-200/70 px-3 py-1.5 rounded-full active:scale-95"
+              >
+                선생님
+              </button>
+            </div>
+          </header>
+
+          {/* 메인 화면 영역 */}
+          <main className="w-full flex-1 flex flex-col justify-center">
+            {/* 1. 입장 화면 */}
+            {screen === 'entry' && (
+              <div className="flex flex-col items-center text-center gap-6 py-4">
+                <div>
+                  <div className="text-6xl mb-3 animate-float">🌈</div>
+                  <h1 className="font-jua text-3xl text-stone-800">안녕! 누구의 마음을 돌볼까?</h1>
+                  <p className="text-sm text-stone-500 mt-1">여기는 점수도, 틀리는 것도 없는 안전한 곳이야.</p>
+                </div>
+
+                {profiles.length > 0 && (
+                  <div className="w-full grid grid-cols-2 gap-3">
+                    {profiles.map((p) => {
+                      const ch = CHARACTERS.find((c) => c.id === p.charId) || CHARACTERS[0];
+                      return (
+                        <button
+                          key={p.id}
+                          onClick={() => {
+                            setSelectedProfileId(p.id);
+                            setInputKey([]);
+                            setKeyError('');
+                            setScreen('loginKey');
+                          }}
+                          style={{ backgroundColor: ch.color }}
+                          className="p-5 rounded-3xl shadow-sm flex flex-col items-center gap-2 active:scale-95 transition border-2 border-white"
+                        >
+                          <span className="text-5xl">{ch.emoji}</span>
+                          <span className="font-jua text-2xl text-stone-800">{p.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <button
+                  onClick={() => {
+                    setNewCharId('bear');
+                    setNewName('');
+                    setNewKey([]);
+                    setScreen('create');
+                  }}
+                  className="w-full py-5 px-6 rounded-3xl bg-amber-400 hover:bg-amber-500 text-stone-900 font-jua text-2xl shadow-md active:scale-95 transition flex items-center justify-center gap-3"
+                >
+                  <span className="text-3xl">✨</span>
+                  <span>새 마음 친구 만들기</span>
+                </button>
+              </div>
+            )}
+
+            {/* 2. 새 마음 친구 만들기 */}
+            {screen === 'create' && (
+              <div className="bg-white rounded-3xl p-6 shadow-sm border border-amber-100 flex flex-col gap-5">
+                <h2 className="font-jua text-2xl text-center text-stone-800">1. 함께할 친구를 골라줘</h2>
+                <div className="grid grid-cols-3 gap-2.5">
+                  {CHARACTERS.map((ch) => (
+                    <button
+                      key={ch.id}
+                      onClick={() => setNewCharId(ch.id)}
+                      style={{ backgroundColor: newCharId === ch.id ? ch.color : '#FAF7F2' }}
+                      className={`p-3 rounded-2xl flex flex-col items-center gap-1 border-2 transition ${
+                        newCharId === ch.id ? 'border-amber-500 scale-105' : 'border-transparent'
+                      }`}
+                    >
+                      <span className="text-4xl">{ch.emoji}</span>
+                      <span className="text-xs font-bold text-stone-700">{ch.name}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <div>
+                  <h2 className="font-jua text-2xl text-center text-stone-800 mb-2">2. 내 닉네임을 적어줘</h2>
+                  <input
+                    type="text"
+                    maxLength={8}
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    placeholder="예: 별이, 다솜이"
+                    className="w-full text-center font-jua text-2xl py-3.5 px-4 rounded-2xl bg-amber-50 border-2 border-amber-200 focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+
+                <div>
+                  <h2 className="font-jua text-2xl text-center text-stone-800">3. 나만의 그림 열쇠 3개 고르기</h2>
+                  <p className="text-xs text-center text-stone-500 mb-3">다음에 들어올 때 누를 비밀 그림 3개를 순서대로 눌러줘!</p>
+
+                  <div className="flex justify-center gap-3 mb-3">
+                    {[0, 1, 2].map((idx) => {
+                      const iconObj = KEY_ICONS.find((k) => k.id === newKey[idx]);
+                      return (
+                        <div
+                          key={idx}
+                          className="w-16 h-16 rounded-2xl bg-amber-100/70 border-2 border-dashed border-amber-400 flex items-center justify-center text-3xl"
+                        >
+                          {iconObj ? iconObj.emoji : ''}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    {KEY_ICONS.map((icon) => (
+                      <button
+                        key={icon.id}
+                        onClick={() => {
+                          if (newKey.length < 3) setNewKey([...newKey, icon.id]);
+                        }}
+                        className="py-3 rounded-2xl bg-stone-50 hover:bg-amber-50 border border-stone-200 flex flex-col items-center active:scale-95"
+                      >
+                        <span className="text-3xl">{icon.emoji}</span>
+                        <span className="text-xs text-stone-600 mt-0.5">{icon.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {newKey.length > 0 && (
+                    <button
+                      onClick={() => setNewKey([])}
+                      className="w-full mt-2 text-xs text-stone-400 underline py-1"
+                    >
+                      그림 열쇠 다시 고르기
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex gap-2 pt-1">
+                  <button
+                    onClick={() => setScreen('entry')}
+                    className="flex-1 py-4 rounded-2xl bg-stone-100 font-jua text-xl text-stone-600"
+                  >
+                    뒤로
+                  </button>
+                  <button
+                    disabled={!newName.trim() || newKey.length !== 3}
+                    onClick={handleCreateProfile}
+                    className="flex-[2] py-4 rounded-2xl bg-amber-400 disabled:bg-stone-200 disabled:text-stone-400 font-jua text-xl text-stone-900 shadow-sm"
+                  >
+                    친구 만나러 가기!
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* 3. 나만의 그림 열쇠 입장 */}
+            {screen === 'loginKey' && currentProfile && (
+              <div className="bg-white rounded-3xl p-6 shadow-sm border border-amber-100 text-center flex flex-col gap-5">
+                <div>
+                  <div className="text-6xl mb-2">{currentChar.emoji}</div>
+                  <h2 className="font-jua text-2xl text-stone-800">{currentProfile.name}, 반가워!</h2>
+                  <p className="text-sm text-stone-500 mt-1">나만의 그림 열쇠 3개를 순서대로 눌러줘</p>
+                </div>
+
+                <div className="flex justify-center gap-3">
+                  {[0, 1, 2].map((idx) => {
+                    const iconObj = KEY_ICONS.find((k) => k.id === inputKey[idx]);
+                    return (
+                      <div
+                        key={idx}
+                        className="w-16 h-16 rounded-2xl bg-amber-50 border-2 border-amber-300 flex items-center justify-center text-3xl"
+                      >
+                        {iconObj ? iconObj.emoji : '❓'}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {keyError && <p className="text-sm font-bold text-rose-500">{keyError}</p>}
+
+                <div className="grid grid-cols-3 gap-2.5">
+                  {KEY_ICONS.map((icon) => (
+                    <button
+                      key={icon.id}
+                      onClick={() => handleKeyIconTap(icon.id)}
+                      className="py-3.5 rounded-2xl bg-amber-50/70 hover:bg-amber-100 border border-amber-200 flex flex-col items-center active:scale-95 transition"
+                    >
+                      <span className="text-3xl">{icon.emoji}</span>
+                      <span className="text-xs font-semibold text-stone-700 mt-1">{icon.label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  onClick={() => {
+                    setSelectedProfileId(null);
+                    setScreen('entry');
+                  }}
+                  className="text-sm text-stone-400 underline py-1"
+                >
+                  다른 친구로 들어가기
+                </button>
+              </div>
+            )}
+
+            {/* 4. 초간단 홈 화면 */}
+            {screen === 'home' && currentProfile && (
+              <div className="flex flex-col items-center text-center gap-5 py-2">
+                <div
+                  style={{ backgroundColor: currentChar.color }}
+                  className="w-full rounded-3xl p-6 shadow-sm border-2 border-white flex flex-col items-center"
+                >
+                  <div className="text-7xl mb-3 animate-float">{currentChar.emoji}</div>
+                  <h1 className="font-jua text-3xl text-stone-800">
+                    {currentProfile.name}, 오늘 어땠어?
+                  </h1>
+                  <p className="text-sm text-stone-700 mt-1">
+                    어떤 기분이든 다 괜찮아. 하고 싶은 걸 골라봐!
+                  </p>
+                </div>
+
+                <div className="w-full flex flex-col gap-3">
+                  <button
+                    onClick={() => {
+                      setMoodStep('pick');
+                      setChosenMood(null);
+                      setScreen('mood');
+                    }}
+                    className="w-full p-5 rounded-3xl bg-white border-2 border-amber-200 shadow-sm flex items-center gap-4 active:scale-95 transition text-left"
+                  >
+                    <span className="text-4xl bg-amber-100 w-16 h-16 rounded-2xl flex items-center justify-center shrink-0">🌤️</span>
+                    <div>
+                      <div className="font-jua text-2xl text-stone-800">오늘 기분 고르기</div>
+                      <div className="text-xs text-stone-500">날씨로 내 마음을 알려줘</div>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setStoryStep(0);
+                      setStoryEmotion('');
+                      setStoryReason('');
+                      setStoryRelate(false);
+                      setStoryComfort('');
+                      setScreen('story');
+                    }}
+                    className="w-full p-5 rounded-3xl bg-white border-2 border-sky-200 shadow-sm flex items-center gap-4 active:scale-95 transition text-left"
+                  >
+                    <span className="text-4xl bg-sky-100 w-16 h-16 rounded-2xl flex items-center justify-center shrink-0">📖</span>
+                    <div>
+                      <div className="font-jua text-2xl text-stone-800">감정 이야기 놀이</div>
+                      <div className="text-xs text-stone-500">그림 속 친구 마음을 상상해봐</div>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setBoxTab('write');
+                      resetBoxForm();
+                      setScreen('box');
+                    }}
+                    className="w-full p-5 rounded-3xl bg-white border-2 border-rose-200 shadow-sm flex items-center gap-4 active:scale-95 transition text-left"
+                  >
+                    <span className="text-4xl bg-rose-100 w-16 h-16 rounded-2xl flex items-center justify-center shrink-0">🎁</span>
+                    <div>
+                      <div className="font-jua text-2xl text-stone-800">비밀 마음 상자</div>
+                      <div className="text-xs text-stone-500">글·그림·목소리를 담고 다시 꺼내봐</div>
+                    </div>
+                  </button>
+                </div>
+
+                <button
+                  onClick={() => {
+                    setSelectedProfileId(null);
+                    setScreen('entry');
+                  }}
+                  className="mt-1 text-sm font-semibold text-stone-400 bg-stone-200/60 px-5 py-2 rounded-full"
+                >
+                  다 했어요 · 나가기
+                </button>
+              </div>
+            )}
+
+            {/* 5. 오늘 기분 체크인 */}
+            {screen === 'mood' && currentProfile && (
+              <div className="bg-white rounded-3xl p-6 shadow-sm border border-amber-100 flex flex-col gap-4">
+                {moodStep === 'pick' ? (
+                  <>
+                    <div className="text-center">
+                      <div className="text-5xl mb-2">{currentChar.emoji}</div>
+                      <h2 className="font-jua text-2xl text-stone-800">오늘 마음 날씨는 어때?</h2>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2.5">
+                      {MOODS.map((m) => (
+                        <button
+                          key={m.id}
+                          onClick={() => handleSelectMood(m)}
+                          className="p-4 rounded-2xl bg-amber-50/70 hover:bg-amber-100 border border-amber-200 flex items-center gap-4 active:scale-95 transition text-left"
+                        >
+                          <span className="text-4xl">{m.emoji}</span>
+                          <span className="font-jua text-xl text-stone-800">{m.label}</span>
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      onClick={() => setScreen('home')}
+                      className="w-full py-3 rounded-2xl bg-stone-100 font-jua text-lg text-stone-600"
+                    >
+                      돌아가기
+                    </button>
+                  </>
+                ) : (
+                  <div className="text-center flex flex-col items-center gap-5 py-4">
+                    <div className="text-7xl animate-float">{currentChar.emoji}</div>
+                    <div className="text-4xl">{chosenMood?.emoji}</div>
+                    <div className="bg-amber-50 p-5 rounded-3xl border border-amber-200 font-jua text-2xl text-stone-800 leading-relaxed">
+                      “{chosenMood?.reply}”
+                    </div>
+                    <button
+                      onClick={() => setScreen('home')}
+                      className="w-full py-4 rounded-2xl bg-amber-400 font-jua text-xl text-stone-900 shadow-sm"
+                    >
+                      고마워! 홈으로 가기
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 6. 감정 카드 이야기 */}
+            {screen === 'story' && currentProfile && (() => {
+              const card = STORY_CARDS[storyIdx % STORY_CARDS.length];
+              return (
+                <div className="bg-white rounded-3xl p-6 shadow-sm border border-sky-100 flex flex-col gap-5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-sky-600 bg-sky-100 px-3 py-1 rounded-full">
+                      감정 이야기 {storyStep + 1} / 3
+                    </span>
+                    <button
+                      onClick={() => {
+                        setStoryIdx((prev) => prev + 1);
+                        setStoryStep(0);
+                        setStoryEmotion('');
+                        setStoryReason('');
+                        setStoryRelate(false);
+                        setStoryComfort('');
+                      }}
+                      className="text-xs text-stone-400 underline"
+                    >
+                      다른 이야기 보기
+                    </button>
+                  </div>
+
+                  <div className="bg-sky-50 p-5 rounded-3xl text-center border border-sky-100">
+                    <div className="text-5xl mb-2">{card.emoji}</div>
+                    <p className="font-jua text-xl text-stone-800 leading-snug">{card.situation}</p>
+                  </div>
+
+                  {storyStep === 0 && (
+                    <div className="flex flex-col gap-3">
+                      <h3 className="font-jua text-xl text-center text-stone-700">주인공 마음은 어땠을까? (정답은 없어!)</h3>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        {card.emotions.map((em) => (
+                          <button
+                            key={em}
+                            onClick={() => {
+                              setStoryEmotion(em);
+                              setStoryStep(1);
+                            }}
+                            className="p-4 rounded-2xl bg-white border-2 border-sky-200 hover:bg-sky-50 font-jua text-xl text-stone-800 active:scale-95"
+                          >
+                            {em}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {storyStep === 1 && (
+                    <div className="flex flex-col gap-3">
+                      <h3 className="font-jua text-xl text-center text-stone-700">
+                        ‘{storyEmotion}’ 마음이 든 이유는 뭘까?
+                      </h3>
+                      <div className="flex flex-col gap-2">
+                        {card.reasons.map((rs) => (
+                          <button
+                            key={rs}
+                            onClick={() => {
+                              setStoryReason(rs);
+                              setStoryStep(2);
+                            }}
+                            className="p-4 rounded-2xl bg-sky-50/70 hover:bg-sky-100 border border-sky-200 font-semibold text-base text-stone-800 text-left active:scale-95"
+                          >
+                            💬 {rs}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        onClick={() => setStoryRelate(!storyRelate)}
+                        className={`mt-1 py-3 px-4 rounded-2xl font-jua text-lg border-2 transition ${
+                          storyRelate
+                            ? 'bg-amber-200 border-amber-400 text-stone-900'
+                            : 'bg-stone-50 border-stone-200 text-stone-600'
+                        }`}
+                      >
+                        {storyRelate ? '🙋 나도 이런 적 있어! (선택됨)' : '🙋 나도 이런 적 있어'}
+                      </button>
+                    </div>
+                  )}
+
+                  {storyStep === 2 && (
+                    <div className="flex flex-col gap-3">
+                      <h3 className="font-jua text-xl text-center text-stone-700">이 친구에게 따뜻한 말을 해줄까?</h3>
+                      <div className="flex flex-col gap-2">
+                        {card.comforts.map((cf) => (
+                          <button
